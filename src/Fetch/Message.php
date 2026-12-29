@@ -520,7 +520,11 @@ class Message
 
             $messageBody = self::decode($messageBody, $structure->encoding);
 
-            if (!empty($parameters['charset']) && $parameters['charset'] !== self::$charset) {
+            $parameters['charset'] = MIME::resolveCharset(
+                $messageBody,
+                isset($parameters['charset']) ? $parameters['charset'] : null
+            );
+            if (strcasecmp($parameters['charset'], self::$charset) !== 0) {
                 $mb_converted = false;
                 if (function_exists('mb_convert_encoding')) {
                     if (!in_array(strtolower($parameters['charset']), array_map("strtolower", mb_list_encodings()))) {

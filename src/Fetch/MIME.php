@@ -35,13 +35,25 @@ final class MIME
         $result = '';
 
         foreach (imap_mime_header_decode($text) as $word) {
-            $ch = 'default' === $word->charset ? 'ascii' : $word->charset;
-            if ($ch==="ascii" && ($c=strtoupper(mb_detect_encoding($word->text)))!==strtoupper($ch)) {
-            	$ch=$c;
-            }
-            $result .= iconv($ch, $targetCharset, $word->text);
+            $charset = self::resolveCharset($word->text, $word->charset);
+            $result .= iconv($charset, $targetCharset, $word->text);
         }
 
         return $result;
+    }
+
+    /**
+     * Accept UTF-8 bytes under missing or ASCII labels, regardless of case.
+     * Windows-1252 is a best-effort fallback for legacy Western mail.
+     * Preserve other explicit charsets, even for ambiguous byte sequences.
+     */
+    public static function resolveCharset($bytes, $declared)
+    {
+        $label = trim((string) $declared);
+        if (!in_array(strtolower($label), array('', 'default', 'ascii', 'us-ascii'), true)) {
+            return $label;
+        }
+
+        return preg_match('//u', $bytes) === 1 ? 'UTF-8' : 'Windows-1252';
     }
 }
